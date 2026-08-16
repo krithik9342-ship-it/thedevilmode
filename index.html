@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Devil Mode: Haunted Escape</title>
+    <style>
+        /* Core Reset & Layout Styles */
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #050508; font-family: 'Courier New', Courier, monospace; color: #ffffff; }
+        
+        /* Unified Screen Container */
+        .screen { position: absolute; width: 100%; height: 100%; top: 0; left: 0; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; z-index: 10; text-align: center; }
+        .active-screen { display: flex; }
+
+        /* 1. Homepage Styles */
+        h1.blood-title { font-size: 3rem; color: #d32f2f; margin: 0 0 10px 0; text-shadow: 0 0 10px rgba(211, 47, 47, 0.6); animation: pulse 2s infinite; }
+        p.subtitle { color: #7f1d1d; margin: 0 0 40px 0; font-weight: bold; }
+        .btn { width: 80%; max-width: 320px; padding: 14px; margin: 10px 0; border: none; border-radius: 4px; font-weight: bold; font-size: 1rem; cursor: pointer; transition: background 0.2s; }
+        .btn-primary { background-color: #b71c1c; color: white; }
+        .btn-secondary { background-color: #220000; color: #ff8888; border: 1px solid #7f1d1d; }
+        .btn-dark { background-color: #111827; color: #9ca3af; }
+
+        /* 2. Form/Login Styles */
+        h2.form-title { color: #ef4444; margin-bottom: 25px; }
+        .input-field { width: 80%; max-width: 320px; padding: 12px; margin-bottom: 15px; background: #111827; border: 1px solid #37474f; border-radius: 4px; color: white; font-family: inherit; font-size: 0.95rem; }
+        .img-pick-row { display: flex; align-items: center; width: 80%; max-width: 320px; margin-bottom: 20px; background: #0f172a; padding: 10px; border-radius: 4px; border: 1px dashed #475569; }
+        .avatar-preview { width: 50px; height: 50px; border-radius: 4px; background: #334155; margin-right: 15px; object-fit: cover; border: 1px solid #1e293b; }
+        .btn-file { background: #1e293b; color: white; padding: 8px 12px; font-size: 0.85rem; border-radius: 4px; cursor: pointer; }
+
+        /* 3. Captcha Styles */
+        .captcha-display { background: #1e293b; color: #a855f7; font-size: 1.8rem; font-weight: bold; letter-spacing: 4px; padding: 15px 30px; border-radius: 4px; margin-bottom: 20px; border: 1px solid #4c1d95; }
+
+        /* 4. Core Canvas & HUD Styles */
+        #gameContainer { display: none; width: 100%; height: 100%; flex-direction: column; background: #000; position: relative; }
+        #hudRibbon { display: flex; align-items: center; background: #11111a; padding: 8px 15px; border-bottom: 1px solid #1e1e2f; width: 100%; height: 50px; }
+        #hudAvatar { width: 34px; height: 34px; border-radius: 4px; object-fit: cover; margin-right: 12px; border: 1px solid #38bdf8; background: #334155; }
+        #hudUserText { color: #61dafb; font-size: 0.9rem; font-weight: bold; }
+        #textStatus { color: #ff5252; font-size: 0.85rem; padding: 6px 12px; background: #0a0a0f; text-align: center; border-bottom: 1px solid #14141f; min-height: 45px; display: flex; align-items: center; justify-content: center; }
+        #gameCanvas { flex-grow: 1; display: block; width: 100%; background: #101018; cursor: crosshair; }
+        
+        /* Interactive Controls Dashboard Footer */
+        #controlsDashboard { display: flex; justify-content: space-around; background: #0d0d13; padding: 10px; border-top: 1px solid #1e1e2f; width: 100%; height: 60px; }
+        .dash-btn { flex: 1; margin: 0 5px; border: none; border-radius: 4px; font-weight: bold; font-size: 0.8rem; color: white; cursor: pointer; font-family: inherit; }
+        #btnSwapWeapon { background: #37474f; }
+        #btnToggleFlashlight { background: #ea580c; }
+        #btnOpenHandbook { background: #0284c7; }
+
+        /* Chat HUD Box */
+        #chatContainer { display: none; width: 100%; background: #09090d; border-top: 1px solid #14141f; padding: 8px; height: 50px; align-items: center; }
+        #chatInput { flex-grow: 1; background: #111827; border: 1px solid #37474f; border-radius: 4px; color: white; padding: 8px; font-family: inherit; font-size: 0.85rem; margin-right: 8px; }
+        #btnSendChat { background: #0f766e; color: white; border: none; padding: 8px 15px; border-radius: 4px; font-weight: bold; font-family: inherit; cursor: pointer; }
+
+        /* 5. Fullscreen Book overlay layer */
+        #handbookOverlay { background: #111827; padding: 25px; overflow-y: auto; text-align: left; align-items: stretch; justify-content: flex-start; }
+        .book-scroll-box { flex-grow: 1; background: #0f172a; border: 1px solid #1e293b; padding: 15px; border-radius: 4px; overflow-y: auto; font-size: 0.85rem; line-height: 1.6; color: #e2e8f0; white-space: pre-wrap; margin-bottom: 15px; }
+
+        /* Animations */
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+    <!-- SCREEN 1: THE HOMEPAGE -->
+    <div id="screenHome" class="screen active-screen">
+        <h1 class="blood-title">👹 DEVIL MODE 🩸</h1>
+        <p class="subtitle">A Horrific Stalker Survival App</p>
+        <button class="btn btn-secondary" onclick="selectGameMode('SINGLE')">PLAY SINGLE PLAYER</button>
+        <button class="btn btn-primary" onclick="selectGameMode('MULTIPLAYER')">JOIN MULTIPLAYER LOOPS</button>
+        <button class="btn btn-dark" onclick="selectGameMode('LOGIN')">ALREADY REGISTERED? LOG IN</button>
+    </div>
+
+    <!-- SCREEN 2: REGISTRATION / ACCOUNT SYSTEM -->
+    <div id="screenAccount" class="screen">
+        <h2 id="accountTitle" class="form-title">REGISTER MULTIPLAYER ACCOUNT</h2>
+        <input type="text" id="contactInput" class="input-field" placeholder="Enter Email or Phone number">
+        <input type="text" id="idInput" class="input-field" placeholder="Choose Unique Player ID (No Repeats)">
+        
+        <div class="img-pick-row">
+            <img id="profilePreview" class="avatar-preview" src="data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 24 24' fill='%2364748b'><path d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5-4-8-4z'/></svg>" alt="avatar">
+            <label class="btn-file">
+                CHOOSE PHOTO
+                <input type="file" id="filePicker" accept="image/*" style="display: none;" onchange="handleFileSelection(this)">
+            </label>
+        </div>
+
+        <button class="btn btn-primary" style="background: #451a03; color: #f97316;" onclick="validateAndProceed()">PROCEED TO VALIDATION</button>
+    </div>
+
+    <!-- SCREEN 3: SECURITY CAPTCHA GATEWAY -->
+    <div id="screenCaptcha" class="screen">
+        <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 5px;">SECURITY PROTOCOL VERIFICATION</p>
+        <div id="captchaBox" class="captcha-display">0000</div>
+        <input type="text" id="captchaInputField" class="input-field" placeholder="Type Captcha Here" style="text-align: center; letter-spacing: 2px;">
+        <button class="btn btn-primary" style="background: #16a34a;" onclick="verifyCaptcha()">VERIFY & ENTER GAMEPLAY</button>
+    </div>
+
+    <!-- SCREEN 4: ELIMINATED / GAME OVER LAYER -->
+    <div id="screenGameOver" class="screen" style="background: #220000;">
+        <h2 style="color: #ff3333; font-size: 2.2rem; margin-bottom: 10px;">☠️ ELIMINATED ☠️</h2>
+        <p style="color: #fca5a5; max-width: 400px; font-size: 0.95rem; margin-bottom: 30px;">The ghost completely drained your life force pool across both operational level modules.</p>
+        <button class="btn btn-primary" onclick="exitToHome()">RESTART FROM FIRST LEVEL</button>
+    </div>
+
+    <!-- SCREEN 5: INVENTORY FIELD GUIDEBOOK OVERLAY -->
+    <div id="screenHandbook" class="screen">
+        <h2 style="color: #38bdf8; font-size: 1.4rem; margin: 0 0 15px 0;">📖 INVENTORY INSTRUCTION BOOK</h2>
+        <div id="bookTextDisplay" class="book-scroll-box">Loading manual data strings...</div>
+        <button class="btn btn-primary" style="background: #0284c7;" onclick="closeHandbook()">CLOSE BOOK & RESUME</button>
+    </div>
+
+    <!-- MAIN GAME SIMULATOR INTERFACE LAYOUT WINDOW -->
+    <div id="gameContainer">
+        <div id="hudRibbon">
+            <img id="hudAvatar" src="" alt="pfp">
+            <div id="hudUserText">PLAYER ID: UNKNOWN</div>
+        </div>
+        <div id="textStatus">Initializing tracking vectors...</div>
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- Controls HUD row -->
+        <div id="controlsDashboard">
+            <button id="btnSwapWeapon" class="dash-btn" onclick="swapWeapon()">SWAP WEAPON</button>
+            <button id="btnToggleFlashlight" class="dash-btn" onclick="toggleFlashlight()">FLASHLIGHT: ON</button>
+            <button id="btnOpenHandbook" class="dash-btn" onclick="openHandbook()">READ MANUAL BOOK</button>
+        </div>
+
+        <!-- Chat Frame Layer (Active in Multiplayer only) -->
+        <div id="chatContainer">
+            <input type="text" id="chatInput" placeholder="Type Live Room Message...">
+            <button id="btnSendChat" onclick="triggerMockChatSend()">SEND</button>
+        </div>
+    </div>
+
+    <!-- CORE SCRIPT LOGIC ENGINE -->
+    <script>
+        // DOM Node Target Hooks
+        const scrHome = document.getElementById("screenHome");
+        const scrAccount = document.getElementById("screenAccount");
+        const scrCaptcha = document.getElementById("screenCaptcha");
+        const scrGameOver = document.getElementById("screenGameOver");
+        const scrHandbook = document.getElementById("screenHandbook");
+        const gameView = document.getElementById("gameContainer");
